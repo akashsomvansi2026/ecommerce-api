@@ -1,0 +1,25 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Composer dependencies
+/vendor/
+
+# Database backups
+/database/backups/
+*.dump
+*.bak
+
+# Logs
+/storage/*.log
+*.log
+
+# IDE
+/.idea/
+/.vscode/
+
+# Temporary files
+*.tmp
+.DS_Store
+Thumbs.db

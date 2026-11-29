@@ -1,0 +1,19 @@
+{
+    "name": "learning/ecommerce-api",
+    "description": "E-Commerce REST API",
+    "type": "project",
+    "authors": [
+        {
+            "name": "Akash Singh",
+            "email": "akash.tsscommunity@gmail.com"
+        }
+    ],
+    "require": {
+        "vlucas/phpdotenv": "^5.8"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}

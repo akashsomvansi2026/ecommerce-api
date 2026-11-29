@@ -1,0 +1,419 @@
+{
+    "openapi": "3.0.4",
+    "info": {
+        "title": "E-Commerce API",
+        "version": "1.0.0",
+        "description": "To test protected endpoints, run `POST /api/login`, copy `data.access_token`, and paste it into **Authorize**. Swagger UI adds the Bearer prefix."
+    },
+    "servers": [
+        {
+            "url": "/",
+            "description": "Current server"
+        }
+    ],
+    "paths": {
+        "/": {
+            "get": {
+                "tags": ["Status"],
+                "summary": "Check API status",
+                "operationId": "getApiStatus",
+                "responses": {
+                    "200": {
+                        "description": "The API is running",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Success" },
+                                "example": {
+                                    "success": true,
+                                    "message": "E-Commerce API is running"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/health.php": {
+            "get": {
+                "tags": ["Status"],
+                "summary": "Check database connectivity",
+                "operationId": "getDatabaseHealth",
+                "responses": {
+                    "200": {
+                        "description": "The database is reachable",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        { "$ref": "#/components/schemas/Success" },
+                                        {
+                                            "type": "object",
+                                            "required": ["database"],
+                                            "properties": {
+                                                "database": { "type": "string", "enum": ["connected"] }
+                                            }
+                                        }
+                                    ]
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Database connected successfully",
+                                    "database": "connected"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "The database check failed",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Error" },
+                                "example": {
+                                    "success": false,
+                                    "message": "Database connection failed"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/register": {
+            "post": {
+                "tags": ["Authentication"],
+                "summary": "Register a customer",
+                "description": "Creates a user account on the current server.",
+                "operationId": "registerUser",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/RegistrationRequest" },
+                            "example": {
+                                "name": "Example Customer",
+                                "email": "customer@example.com",
+                                "password": "ExamplePassword123"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The customer account was created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        { "$ref": "#/components/schemas/Success" },
+                                        {
+                                            "type": "object",
+                                            "required": ["data"],
+                                            "properties": {
+                                                "data": { "$ref": "#/components/schemas/RegisteredUser" }
+                                            }
+                                        }
+                                    ]
+                                },
+                                "example": {
+                                    "success": true,
+                                    "message": "Registration successful",
+                                    "data": {
+                                        "id": 1,
+                                        "name": "Example Customer",
+                                        "email": "customer@example.com"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid JSON or registration fields",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Error" },
+                                "example": { "success": false, "message": "Invalid email address" }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The email is already registered",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Error" },
+                                "example": { "success": false, "message": "Email already registered" }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Registration failed on the server",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Error" },
+                                "example": { "success": false, "message": "Internal server error" }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/login": {
+            "post": {
+                "tags": ["Authentication"],
+                "summary": "Log in and issue an access token",
+                "operationId": "loginUser",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": { "$ref": "#/components/schemas/LoginRequest" },
+                            "example": {
+                                "email": "customer@example.com",
+                                "password": "ExamplePassword123"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Login succeeded. The access token expires after seven days.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        { "$ref": "#/components/schemas/Success" },
+                                        {
+                                            "type": "object",
+                                            "required": ["data"],
+                                            "properties": {
+                                                "data": { "$ref": "#/components/schemas/LoginData" }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid JSON, email, or password format",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Error" },
+                                "example": { "success": false, "message": "Email and password are required" }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Credentials were rejected",
+                        "headers": {
+                            "WWW-Authenticate": { "$ref": "#/components/headers/BearerChallenge" }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Error" },
+                                "example": { "success": false, "message": "Invalid email or password" }
+                            }
+                        }
+                    },
+                    "500": { "$ref": "#/components/responses/ServerError" }
+                }
+            }
+        },
+        "/api/profile": {
+            "get": {
+                "tags": ["Authentication"],
+                "summary": "Get the signed-in user's profile",
+                "operationId": "getProfile",
+                "security": [{ "bearerAuth": [] }],
+                "responses": {
+                    "200": {
+                        "description": "Current user profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["success", "data"],
+                                    "properties": {
+                                        "success": { "type": "boolean", "enum": [true] },
+                                        "data": { "$ref": "#/components/schemas/UserProfile" }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": { "$ref": "#/components/responses/InvalidAccessToken" },
+                    "500": { "$ref": "#/components/responses/ServerError" }
+                }
+            }
+        },
+        "/api/logout": {
+            "post": {
+                "tags": ["Authentication"],
+                "summary": "Log out and revoke the current token",
+                "description": "After a successful logout, clear the revoked token in Swagger UI using Authorize, or replace it with a token from a new login.",
+                "operationId": "logoutUser",
+                "security": [{ "bearerAuth": [] }],
+                "responses": {
+                    "200": {
+                        "description": "The supplied access token was revoked",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Success" },
+                                "example": { "success": true, "message": "Logout successful" }
+                            }
+                        }
+                    },
+                    "401": { "$ref": "#/components/responses/InvalidAccessToken" },
+                    "500": { "$ref": "#/components/responses/ServerError" }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Paste the 64-character access token returned by login."
+            }
+        },
+        "headers": {
+            "BearerChallenge": {
+                "schema": { "type": "string", "enum": ["Bearer"] }
+            }
+        },
+        "responses": {
+            "InvalidAccessToken": {
+                "description": "The access token is missing, invalid, expired, or revoked",
+                "headers": {
+                    "WWW-Authenticate": { "$ref": "#/components/headers/BearerChallenge" }
+                },
+                "content": {
+                    "application/json": {
+                        "schema": { "$ref": "#/components/schemas/Error" },
+                        "example": { "success": false, "message": "Missing or invalid access token" }
+                    }
+                }
+            },
+            "ServerError": {
+                "description": "Internal server error",
+                "content": {
+                    "application/json": {
+                        "schema": { "$ref": "#/components/schemas/Error" },
+                        "example": { "success": false, "message": "Internal server error" }
+                    }
+                }
+            }
+        },
+        "schemas": {
+            "Success": {
+                "type": "object",
+                "required": ["success", "message"],
+                "properties": {
+                    "success": { "type": "boolean", "enum": [true] },
+                    "message": { "type": "string" }
+                }
+            },
+            "Error": {
+                "type": "object",
+                "required": ["success", "message"],
+                "properties": {
+                    "success": { "type": "boolean", "enum": [false] },
+                    "message": { "type": "string" }
+                }
+            },
+            "RegistrationRequest": {
+                "type": "object",
+                "required": ["name", "email", "password"],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "1 to 100 characters after trimming."
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Valid email address, at most 150 bytes after trimming. Stored in lowercase."
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Optional. If nonempty after trimming, supply 10 to 15 digits."
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "writeOnly": true,
+                        "description": "8 to 72 bytes. Null characters are disallowed."
+                    }
+                }
+            },
+            "LoginRequest": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "description": "Valid email address, at most 150 bytes after trimming."
+                    },
+                    "password": {
+                        "type": "string",
+                        "format": "password",
+                        "writeOnly": true,
+                        "description": "Nonempty, at most 72 bytes, and free of null characters."
+                    }
+                }
+            },
+            "LoginData": {
+                "type": "object",
+                "required": ["access_token", "token_type", "expires_in", "user"],
+                "properties": {
+                    "access_token": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "token_type": { "type": "string", "enum": ["Bearer"] },
+                    "expires_in": {
+                        "type": "integer",
+                        "description": "Lifetime in seconds.",
+                        "example": 604800
+                    },
+                    "user": { "$ref": "#/components/schemas/AuthenticatedUser" }
+                }
+            },
+            "AuthenticatedUser": {
+                "allOf": [
+                    { "$ref": "#/components/schemas/RegisteredUser" },
+                    {
+                        "type": "object",
+                        "required": ["role"],
+                        "properties": {
+                            "role": { "type": "string", "enum": ["admin", "customer"] }
+                        }
+                    }
+                ]
+            },
+            "UserProfile": {
+                "allOf": [
+                    { "$ref": "#/components/schemas/AuthenticatedUser" },
+                    {
+                        "type": "object",
+                        "required": ["phone"],
+                        "properties": {
+                            "phone": { "type": "string", "nullable": true }
+                        }
+                    }
+                ]
+            },
+            "RegisteredUser": {
+                "type": "object",
+                "required": ["id", "name", "email"],
+                "properties": {
+                    "id": { "type": "integer", "format": "int64" },
+                    "name": { "type": "string" },
+                    "email": { "type": "string", "format": "email" }
+                }
+            }
+        }
+    }
+}
