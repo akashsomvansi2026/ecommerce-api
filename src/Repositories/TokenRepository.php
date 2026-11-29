@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use PDO;
-use RuntimeException;
 
 class TokenRepository
 {
@@ -53,7 +52,7 @@ class TokenRepository
         ]);
 
         if ($stmt->rowCount() !== 1) {
-            throw new RuntimeException('Unable to create access token');
+            return 0;
         }
 
         $stmt = $this->db->prepare(

@@ -11,7 +11,6 @@ use App\Repositories\TokenRepository;
 use App\Repositories\SessionRepository;
 use App\Repositories\RefreshTokenRepository;
 use PDO;
-use RuntimeException;
 use Throwable;
 use App\Exceptions\AuthenticationException;
 class AuthService
@@ -86,8 +85,8 @@ class AuthService
 
     public function login(array $data): array
     {
-        $email = strtolower(trim($data['email']));
-        $password = $data['password'];
+        $email = strtolower(trim($data['email'] ?? ''));
+        $password = $data['password'] ?? '';
         $deviceId = $data['device_id'] ?? bin2hex(random_bytes(16));
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) {

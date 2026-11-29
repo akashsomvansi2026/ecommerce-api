@@ -3,7 +3,7 @@
     "info": {
         "title": "E-Commerce API",
         "version": "1.0.0",
-        "description": "To test protected endpoints, run `POST /api/login`, copy `data.access_token`, and paste it into **Authorize**. Swagger UI adds the Bearer prefix."
+        "description": "To test protected endpoints, run `POST /api/login` and paste `data.access_token` into **Authorize**. Swagger UI adds the Bearer prefix. To renew access, send `data.refresh_token` to `POST /api/refresh`, save the replacement refresh token, and authorize with the new access token."
     },
     "servers": [
         {
@@ -159,7 +159,7 @@
         "/api/login": {
             "post": {
                 "tags": ["Authentication"],
-                "summary": "Log in and issue an access token",
+                "summary": "Log in and issue access and refresh tokens",
                 "operationId": "loginUser",
                 "requestBody": {
                     "required": true,
@@ -175,7 +175,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Login succeeded. The access token expires after seven days.",
+                        "description": "Login succeeded. Access tokens last up to 15 minutes. Refresh tokens expire at the end of the 30-day session.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -194,7 +194,7 @@
                         }
                     },
                     "400": {
-                        "description": "Invalid JSON, email, or password format",
+                        "description": "Invalid JSON, email, password, or device ID",
                         "content": {
                             "application/json": {
                                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -211,6 +211,76 @@
                             "application/json": {
                                 "schema": { "$ref": "#/components/schemas/Error" },
                                 "example": { "success": false, "message": "Invalid email or password" }
+                            }
+                        }
+                    },
+                    "500": { "$ref": "#/components/responses/ServerError" }
+                }
+            }
+        },
+        "/api/refresh": {
+            "post": {
+                "tags": ["Authentication"],
+                "summary": "Rotate the refresh token and issue a new access token",
+                "description": "Send the most recently issued refresh token in the JSON body. Make one refresh request at a time and save both replacement tokens. Reusing a rotated token revokes the session and requires a new login.",
+                "operationId": "refreshTokens",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["refresh_token"],
+                                "properties": {
+                                    "refresh_token": {
+                                        "type": "string",
+                                        "pattern": "^[a-f0-9]{64}$",
+                                        "writeOnly": true,
+                                        "description": "The refresh token returned by login or the last successful refresh."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "New access and refresh tokens. Refreshing keeps the original session expiry.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        { "$ref": "#/components/schemas/Success" },
+                                        {
+                                            "type": "object",
+                                            "required": ["data"],
+                                            "properties": {
+                                                "data": { "$ref": "#/components/schemas/TokenPair" }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Missing or malformed refresh token",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Error" },
+                                "example": { "success": false, "message": "Refresh token is required" }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The refresh token cannot be used",
+                        "headers": {
+                            "WWW-Authenticate": { "$ref": "#/components/headers/BearerChallenge" }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/Error" },
+                                "example": { "success": false, "message": "Invalid or expired refresh token" }
                             }
                         }
                     },
@@ -248,13 +318,13 @@
         "/api/logout": {
             "post": {
                 "tags": ["Authentication"],
-                "summary": "Log out and revoke the current token",
-                "description": "After a successful logout, clear the revoked token in Swagger UI using Authorize, or replace it with a token from a new login.",
+                "summary": "Log out and revoke the current session",
+                "description": "Revokes the session's access and refresh tokens. For an access token issued before refresh support, revokes that token. After logout, clear the access token in Swagger UI using Authorize.",
                 "operationId": "logoutUser",
                 "security": [{ "bearerAuth": [] }],
                 "responses": {
                     "200": {
-                        "description": "The supplied access token was revoked",
+                        "description": "Logout succeeded",
                         "content": {
                             "application/json": {
                                 "schema": { "$ref": "#/components/schemas/Success" },
@@ -361,24 +431,47 @@
                         "format": "password",
                         "writeOnly": true,
                         "description": "Nonempty, at most 72 bytes, and free of null characters."
+                    },
+                    "device_id": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 150,
+                        "description": "Optional device identifier. The API generates one when omitted or null."
                     }
                 }
             },
             "LoginData": {
+                "allOf": [
+                    { "$ref": "#/components/schemas/TokenPair" },
+                    {
+                        "type": "object",
+                        "required": ["user"],
+                        "properties": {
+                            "user": { "$ref": "#/components/schemas/AuthenticatedUser" }
+                        }
+                    }
+                ]
+            },
+            "TokenPair": {
                 "type": "object",
-                "required": ["access_token", "token_type", "expires_in", "user"],
+                "required": ["access_token", "refresh_token", "token_type", "expires_in"],
                 "properties": {
                     "access_token": {
                         "type": "string",
                         "pattern": "^[a-f0-9]{64}$"
                     },
                     "token_type": { "type": "string", "enum": ["Bearer"] },
+                    "refresh_token": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                    },
                     "expires_in": {
                         "type": "integer",
-                        "description": "Lifetime in seconds.",
-                        "example": 604800
-                    },
-                    "user": { "$ref": "#/components/schemas/AuthenticatedUser" }
+                        "minimum": 1,
+                        "maximum": 900,
+                        "description": "Remaining access token lifetime in seconds.",
+                        "example": 900
+                    }
                 }
             },
             "AuthenticatedUser": {
