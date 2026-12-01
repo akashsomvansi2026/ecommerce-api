@@ -22,4 +22,4 @@
 # Temporary files
 *.tmp
 .DS_Store
-Thumbs.db
+Thumbs.db/storage/uploads/

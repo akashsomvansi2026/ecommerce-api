@@ -17,6 +17,9 @@ class Database
             $host = $_ENV['DB_HOST'];
             $port = $_ENV['DB_PORT'];
             $database = $_ENV['DB_DATABASE'];
+            if (strcasecmp($database, 'ecommerce_db') === 0) {
+                throw new \RuntimeException('Configure a dedicated portfolio database.');
+            }
             $username = $_ENV['DB_USERNAME'];
             $password = $_ENV['DB_PASSWORD'];
 

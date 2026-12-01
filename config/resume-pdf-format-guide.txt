@@ -1,0 +1,20 @@
+Example Name
+Full Stack Developer
+Email: developer@example.test
+Location: India
+https://github.com/yourname
+
+Summary
+Write a short professional summary here.
+
+Skills
+Backend: PHP, PDO, MySQL
+
+Experience
+Software Developer | Company Name | Remote | Jan 2024 - Present | Describe responsibilities and achievements.
+
+Education
+Bachelor of Technology | University Name | Computer Science | 2020 - 2024 | 8.5 CGPA | Relevant coursework or achievements.
+
+Projects
+Portfolio Website | PHP, MySQL | https://example.test | https://github.com/yourname/project | Personal portfolio with admin dashboard.

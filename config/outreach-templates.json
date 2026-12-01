@@ -1,0 +1,23 @@
+[
+  {
+    "id": "fullstack",
+    "title": "Full Stack .NET & React Developer",
+    "defaultJobTitle": "Senior Full Stack Developer (.NET + React)",
+    "defaultSubject": "Application for Senior Full Stack Developer Role - Akash Sharma",
+    "bodyText": "Dear Hiring Team / HR Manager,\n\nI am writing to express my strong interest in the Full Stack Developer position at your esteemed organization. \n\nWith proven experience building scalable ASP.NET Core Web APIs, PostgreSQL databases, and modern React/TypeScript user interfaces, I am confident in my ability to deliver robust software solutions for your engineering team.\n\nKey Highlights of My Experience:\n• Full Stack Engineering: ASP.NET Core 9/10, C#, EF Core, React.js, TypeScript, TailwindCSS.\n• Database & Performance: PostgreSQL, SQL Server, Redis Caching, DB Indexing & Optimization.\n• Architecture & Security: RESTful APIs, JWT Authentication, Clean Architecture, CQRS, Docker.\n• Interactive Web Applications: Responsive UI design, smooth micro-animations, and real-time features.\n\nMy interactive portfolio and project case studies can be reviewed online at: https://akashdreamer.uk\n\nI have attached my latest resume for your reference and would welcome the opportunity to discuss how my skill set aligns with your team's goals.\n\nThank you for your time and consideration.\n\nWarm regards,\n\nAkash Sharma\nFull Stack Software Engineer\nPhone: +91 9876543210\nEmail: akash.tsscommunity@gmail.com\nPortfolio: https://akashdreamer.uk"
+  },
+  {
+    "id": "dotnet-backend",
+    "title": ".NET Core / C# Backend Engineer",
+    "defaultJobTitle": ".NET Core Backend Engineer",
+    "defaultSubject": "Application for .NET Core Backend Engineer Role - Akash Sharma",
+    "bodyText": "Dear HR Team,\n\nI am applying for the .NET Backend Developer role at your organization. Having engineered high-throughput REST APIs, Microservices, and database solutions using C# and .NET Core, I bring strong expertise in backend systems engineering.\n\nTechnical Proficiency:\n• Backend & APIs: C#, ASP.NET Core Web API, Entity Framework Core, LINQ, Dependency Injection.\n• Database Management: PostgreSQL, SQL Server, Complex Queries, Transactions, Migrations.\n• Security & Architecture: OAuth2/JWT, Rate Limiting, Middleware, Unit Testing & xUnit.\n\nI would love to contribute to your backend infrastructure. Please find my resume attached.\n\nBest regards,\n\nAkash Sharma\nBackend Software Engineer\nEmail: akash.tsscommunity@gmail.com\nPortfolio: https://akashdreamer.uk"
+  },
+  {
+    "id": "frontend-react",
+    "title": "Frontend Engineer (React / TypeScript)",
+    "defaultJobTitle": "Frontend Engineer (React & TypeScript)",
+    "defaultSubject": "Application for Frontend Engineer Position - Akash Sharma",
+    "bodyText": "Dear Hiring Manager,\n\nI am excited to apply for the Frontend Engineer position at your company. I specialize in crafting ultra-responsive, beautiful web applications using React, TypeScript, Framer Motion, and Tailwind CSS.\n\nHighlights:\n• Modern UI Development: React 18, TypeScript, TailwindCSS, State Management, Custom Hooks.\n• Performance & UX: Component Optimization, Code Splitting, SEO Best Practices, Accessibility.\n• API Integration: REST API Integration, Axios, Real-time WebSocket Data.\n\nYou can inspect live demonstrations of my work on my interactive portfolio: https://akashdreamer.uk\n\nLooking forward to hearing from you!\n\nSincerely,\n\nAkash Sharma\nFrontend Engineer\nEmail: akash.tsscommunity@gmail.com\nPortfolio: https://akashdreamer.uk"
+  }
+]

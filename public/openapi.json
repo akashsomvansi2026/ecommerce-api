@@ -1,512 +1,578 @@
 {
-    "openapi": "3.0.4",
-    "info": {
-        "title": "E-Commerce API",
-        "version": "1.0.0",
-        "description": "To test protected endpoints, run `POST /api/login` and paste `data.access_token` into **Authorize**. Swagger UI adds the Bearer prefix. To renew access, send `data.refresh_token` to `POST /api/refresh`, save the replacement refresh token, and authorize with the new access token."
-    },
-    "servers": [
-        {
-            "url": "/",
-            "description": "Current server"
-        }
-    ],
-    "paths": {
-        "/": {
-            "get": {
-                "tags": ["Status"],
-                "summary": "Check API status",
-                "operationId": "getApiStatus",
-                "responses": {
-                    "200": {
-                        "description": "The API is running",
-                        "content": {
-                            "application/json": {
-                                "schema": { "$ref": "#/components/schemas/Success" },
-                                "example": {
-                                    "success": true,
-                                    "message": "E-Commerce API is running"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/health.php": {
-            "get": {
-                "tags": ["Status"],
-                "summary": "Check database connectivity",
-                "operationId": "getDatabaseHealth",
-                "responses": {
-                    "200": {
-                        "description": "The database is reachable",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "allOf": [
-                                        { "$ref": "#/components/schemas/Success" },
-                                        {
-                                            "type": "object",
-                                            "required": ["database"],
-                                            "properties": {
-                                                "database": { "type": "string", "enum": ["connected"] }
-                                            }
-                                        }
-                                    ]
-                                },
-                                "example": {
-                                    "success": true,
-                                    "message": "Database connected successfully",
-                                    "database": "connected"
-                                }
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "The database check failed",
-                        "content": {
-                            "application/json": {
-                                "schema": { "$ref": "#/components/schemas/Error" },
-                                "example": {
-                                    "success": false,
-                                    "message": "Database connection failed"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/register": {
-            "post": {
-                "tags": ["Authentication"],
-                "summary": "Register a customer",
-                "description": "Creates a user account on the current server.",
-                "operationId": "registerUser",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": { "$ref": "#/components/schemas/RegistrationRequest" },
-                            "example": {
-                                "name": "Example Customer",
-                                "email": "customer@example.com",
-                                "password": "ExamplePassword123"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "The customer account was created",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "allOf": [
-                                        { "$ref": "#/components/schemas/Success" },
-                                        {
-                                            "type": "object",
-                                            "required": ["data"],
-                                            "properties": {
-                                                "data": { "$ref": "#/components/schemas/RegisteredUser" }
-                                            }
-                                        }
-                                    ]
-                                },
-                                "example": {
-                                    "success": true,
-                                    "message": "Registration successful",
-                                    "data": {
-                                        "id": 1,
-                                        "name": "Example Customer",
-                                        "email": "customer@example.com"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid JSON or registration fields",
-                        "content": {
-                            "application/json": {
-                                "schema": { "$ref": "#/components/schemas/Error" },
-                                "example": { "success": false, "message": "Invalid email address" }
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "The email is already registered",
-                        "content": {
-                            "application/json": {
-                                "schema": { "$ref": "#/components/schemas/Error" },
-                                "example": { "success": false, "message": "Email already registered" }
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Registration failed on the server",
-                        "content": {
-                            "application/json": {
-                                "schema": { "$ref": "#/components/schemas/Error" },
-                                "example": { "success": false, "message": "Internal server error" }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/login": {
-            "post": {
-                "tags": ["Authentication"],
-                "summary": "Log in and issue access and refresh tokens",
-                "operationId": "loginUser",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": { "$ref": "#/components/schemas/LoginRequest" },
-                            "example": {
-                                "email": "customer@example.com",
-                                "password": "ExamplePassword123"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Login succeeded. Access tokens last up to 15 minutes. Refresh tokens expire at the end of the 30-day session.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "allOf": [
-                                        { "$ref": "#/components/schemas/Success" },
-                                        {
-                                            "type": "object",
-                                            "required": ["data"],
-                                            "properties": {
-                                                "data": { "$ref": "#/components/schemas/LoginData" }
-                                            }
-                                        }
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid JSON, email, password, or device ID",
-                        "content": {
-                            "application/json": {
-                                "schema": { "$ref": "#/components/schemas/Error" },
-                                "example": { "success": false, "message": "Email and password are required" }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Credentials were rejected",
-                        "headers": {
-                            "WWW-Authenticate": { "$ref": "#/components/headers/BearerChallenge" }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": { "$ref": "#/components/schemas/Error" },
-                                "example": { "success": false, "message": "Invalid email or password" }
-                            }
-                        }
-                    },
-                    "500": { "$ref": "#/components/responses/ServerError" }
-                }
-            }
-        },
-        "/api/refresh": {
-            "post": {
-                "tags": ["Authentication"],
-                "summary": "Rotate the refresh token and issue a new access token",
-                "description": "Send the most recently issued refresh token in the JSON body. Make one refresh request at a time and save both replacement tokens. Reusing a rotated token revokes the session and requires a new login.",
-                "operationId": "refreshTokens",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "required": ["refresh_token"],
-                                "properties": {
-                                    "refresh_token": {
-                                        "type": "string",
-                                        "pattern": "^[a-f0-9]{64}$",
-                                        "writeOnly": true,
-                                        "description": "The refresh token returned by login or the last successful refresh."
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "New access and refresh tokens. Refreshing keeps the original session expiry.",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "allOf": [
-                                        { "$ref": "#/components/schemas/Success" },
-                                        {
-                                            "type": "object",
-                                            "required": ["data"],
-                                            "properties": {
-                                                "data": { "$ref": "#/components/schemas/TokenPair" }
-                                            }
-                                        }
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "Missing or malformed refresh token",
-                        "content": {
-                            "application/json": {
-                                "schema": { "$ref": "#/components/schemas/Error" },
-                                "example": { "success": false, "message": "Refresh token is required" }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "The refresh token cannot be used",
-                        "headers": {
-                            "WWW-Authenticate": { "$ref": "#/components/headers/BearerChallenge" }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": { "$ref": "#/components/schemas/Error" },
-                                "example": { "success": false, "message": "Invalid or expired refresh token" }
-                            }
-                        }
-                    },
-                    "500": { "$ref": "#/components/responses/ServerError" }
-                }
-            }
-        },
-        "/api/profile": {
-            "get": {
-                "tags": ["Authentication"],
-                "summary": "Get the signed-in user's profile",
-                "operationId": "getProfile",
-                "security": [{ "bearerAuth": [] }],
-                "responses": {
-                    "200": {
-                        "description": "Current user profile",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "required": ["success", "data"],
-                                    "properties": {
-                                        "success": { "type": "boolean", "enum": [true] },
-                                        "data": { "$ref": "#/components/schemas/UserProfile" }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "401": { "$ref": "#/components/responses/InvalidAccessToken" },
-                    "500": { "$ref": "#/components/responses/ServerError" }
-                }
-            }
-        },
-        "/api/logout": {
-            "post": {
-                "tags": ["Authentication"],
-                "summary": "Log out and revoke the current session",
-                "description": "Revokes the session's access and refresh tokens. For an access token issued before refresh support, revokes that token. After logout, clear the access token in Swagger UI using Authorize.",
-                "operationId": "logoutUser",
-                "security": [{ "bearerAuth": [] }],
-                "responses": {
-                    "200": {
-                        "description": "Logout succeeded",
-                        "content": {
-                            "application/json": {
-                                "schema": { "$ref": "#/components/schemas/Success" },
-                                "example": { "success": true, "message": "Logout successful" }
-                            }
-                        }
-                    },
-                    "401": { "$ref": "#/components/responses/InvalidAccessToken" },
-                    "500": { "$ref": "#/components/responses/ServerError" }
-                }
-            }
-        }
-    },
-    "components": {
-        "securitySchemes": {
-            "bearerAuth": {
-                "type": "http",
-                "scheme": "bearer",
-                "description": "Paste the 64-character access token returned by login."
-            }
-        },
-        "headers": {
-            "BearerChallenge": {
-                "schema": { "type": "string", "enum": ["Bearer"] }
-            }
-        },
-        "responses": {
-            "InvalidAccessToken": {
-                "description": "The access token is missing, invalid, expired, or revoked",
-                "headers": {
-                    "WWW-Authenticate": { "$ref": "#/components/headers/BearerChallenge" }
-                },
-                "content": {
-                    "application/json": {
-                        "schema": { "$ref": "#/components/schemas/Error" },
-                        "example": { "success": false, "message": "Missing or invalid access token" }
-                    }
-                }
-            },
-            "ServerError": {
-                "description": "Internal server error",
-                "content": {
-                    "application/json": {
-                        "schema": { "$ref": "#/components/schemas/Error" },
-                        "example": { "success": false, "message": "Internal server error" }
-                    }
-                }
-            }
-        },
-        "schemas": {
-            "Success": {
-                "type": "object",
-                "required": ["success", "message"],
-                "properties": {
-                    "success": { "type": "boolean", "enum": [true] },
-                    "message": { "type": "string" }
-                }
-            },
-            "Error": {
-                "type": "object",
-                "required": ["success", "message"],
-                "properties": {
-                    "success": { "type": "boolean", "enum": [false] },
-                    "message": { "type": "string" }
-                }
-            },
-            "RegistrationRequest": {
-                "type": "object",
-                "required": ["name", "email", "password"],
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "description": "1 to 100 characters after trimming."
-                    },
-                    "email": {
-                        "type": "string",
-                        "format": "email",
-                        "description": "Valid email address, at most 150 bytes after trimming. Stored in lowercase."
-                    },
-                    "phone": {
-                        "type": "string",
-                        "nullable": true,
-                        "description": "Optional. If nonempty after trimming, supply 10 to 15 digits."
-                    },
-                    "password": {
-                        "type": "string",
-                        "format": "password",
-                        "writeOnly": true,
-                        "description": "8 to 72 bytes. Null characters are disallowed."
-                    }
-                }
-            },
-            "LoginRequest": {
-                "type": "object",
-                "required": ["email", "password"],
-                "properties": {
-                    "email": {
-                        "type": "string",
-                        "format": "email",
-                        "description": "Valid email address, at most 150 bytes after trimming."
-                    },
-                    "password": {
-                        "type": "string",
-                        "format": "password",
-                        "writeOnly": true,
-                        "description": "Nonempty, at most 72 bytes, and free of null characters."
-                    },
-                    "device_id": {
-                        "type": "string",
-                        "nullable": true,
-                        "maxLength": 150,
-                        "description": "Optional device identifier. The API generates one when omitted or null."
-                    }
-                }
-            },
-            "LoginData": {
-                "allOf": [
-                    { "$ref": "#/components/schemas/TokenPair" },
-                    {
-                        "type": "object",
-                        "required": ["user"],
-                        "properties": {
-                            "user": { "$ref": "#/components/schemas/AuthenticatedUser" }
-                        }
-                    }
-                ]
-            },
-            "TokenPair": {
-                "type": "object",
-                "required": ["access_token", "refresh_token", "token_type", "expires_in"],
-                "properties": {
-                    "access_token": {
-                        "type": "string",
-                        "pattern": "^[a-f0-9]{64}$"
-                    },
-                    "token_type": { "type": "string", "enum": ["Bearer"] },
-                    "refresh_token": {
-                        "type": "string",
-                        "pattern": "^[a-f0-9]{64}$"
-                    },
-                    "expires_in": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 900,
-                        "description": "Remaining access token lifetime in seconds.",
-                        "example": 900
-                    }
-                }
-            },
-            "AuthenticatedUser": {
-                "allOf": [
-                    { "$ref": "#/components/schemas/RegisteredUser" },
-                    {
-                        "type": "object",
-                        "required": ["role"],
-                        "properties": {
-                            "role": { "type": "string", "enum": ["admin", "customer"] }
-                        }
-                    }
-                ]
-            },
-            "UserProfile": {
-                "allOf": [
-                    { "$ref": "#/components/schemas/AuthenticatedUser" },
-                    {
-                        "type": "object",
-                        "required": ["phone"],
-                        "properties": {
-                            "phone": { "type": "string", "nullable": true }
-                        }
-                    }
-                ]
-            },
-            "RegisteredUser": {
-                "type": "object",
-                "required": ["id", "name", "email"],
-                "properties": {
-                    "id": { "type": "integer", "format": "int64" },
-                    "name": { "type": "string" },
-                    "email": { "type": "string", "format": "email" }
-                }
-            }
-        }
+  "openapi": "3.0.3",
+  "info": {
+    "title": "AkashPortfolio API",
+    "version": "1.0.0",
+    "description": "Routes implemented by the PHP backend."
+  },
+  "servers": [
+    {
+      "url": "/"
     }
+  ],
+  "paths": {
+    "/api/realtime": {"get":{"tags":["Family"],"summary":"Open a WebSocket for subscribed family events","description":"Connect to the dedicated worker using the json subprotocol. The upgrade accepts a bearer header or token query parameter. Subscribe using an array of owned child IDs.","security":[{"portfolioBearer":[]}],"parameters":[{"name":"token","in":"query","schema":{"type":"string"},"description":"JWT for browser WebSocket clients that cannot send an Authorization header."}],"responses":{"101":{"description":"WebSocket upgrade"},"400":{"description":"WebSocket upgrade required"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"}}}},
+"/api/health": {"get":{"summary":"Health","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}}},
+    "/api/auth/login": {"post":{"summary":"Login","tags":["Authentication"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"email":{"type":"string"},"password":{"type":"string"}}},"example":{"email":"user@example.test","password":"ExamplePassword123"}}}}}},
+    "/api/auth/register": {"post":{"summary":"Register","tags":["Authentication"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"fullName":{"type":"string"},"email":{"type":"string"},"password":{"type":"string"},"confirmPassword":{"type":"string"}}},"example":{"fullName":"Example Name","email":"user@example.test","password":"ExamplePassword123","confirmPassword":"ExamplePassword123"}}}}}},
+    "/api/auth/refresh": {"post":{"summary":"Refresh","tags":["Authentication"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"refreshToken":{"type":"string"}}},"example":{"refreshToken":"opaque-refresh-token"}}}}}},
+    "/api/auth/logout": {"post":{"summary":"Logout","tags":["Authentication"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"refreshToken":{"type":"string"}}},"example":{"refreshToken":"opaque-refresh-token"}}}}}},
+    "/api/auth/me": {"get":{"summary":"Me","tags":["Authentication"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}]}},
+    "/api/auth/change-password": {"post":{"summary":"Change Password","tags":["Authentication"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"currentPassword":{"type":"string"},"newPassword":{"type":"string"}}},"example":{"currentPassword":"ExamplePassword123","newPassword":"UpdatedPassword123"}}}}}},
+    "/api/profile": {"get":{"summary":"Profile","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}},"put":{"summary":"Save Profile","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"fullName":{"type":"string"},"title":{"type":"string"},"email":{"type":"string"}}},"example":{"fullName":"Example Name","title":"Developer","email":"user@example.test"}}}}}},
+    "/api/contact": {"post":{"summary":"Submit Contact","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"email":{"type":"string"},"message":{"type":"string"}}},"example":{"name":"Example Visitor","email":"user@example.test","message":"Hello"}}}}},"get":{"summary":"Contact Messages","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"isRead","in":"query","schema":{"type":"boolean"}}]}},
+    "/api/contact/{id}/read": {"put":{"summary":"Mark Contact Read","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/contact/{id}": {"delete":{"summary":"Delete Contact","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/dashboard": {"get":{"summary":"Dashboard","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role."}},
+    "/api/online-classes": {"get":{"summary":"Class List","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"search","in":"query","schema":{"type":"string"}},{"name":"status","in":"query","schema":{"type":"string"}},{"name":"page","in":"query","schema":{"type":"integer"}},{"name":"pageSize","in":"query","schema":{"type":"integer"}}]},"post":{"summary":"Class Create","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"title":{"type":"string"},"isPublished":{"type":"boolean"},"slides":{"type":"array","items":{"type":"object"}}}},"example":{"title":"Example Class","isPublished":false,"slides":[{"type":"cover","title":"Example"}]}}}}}},
+    "/api/online-classes/{id}": {"get":{"summary":"Class Detail","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]},"put":{"summary":"Class Update","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"title":{"type":"string"},"isPublished":{"type":"boolean"},"slides":{"type":"array","items":{"type":"object"}}}},"example":{"title":"Example Class","isPublished":true,"slides":[{"type":"cover","title":"Example"}]}}}}},"delete":{"summary":"Class Delete","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/online-classes/public/{slug}": {"get":{"summary":"Class Public","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"slug","in":"path","required":true,"schema":{"type":"string"}}]}},
+    "/api/online-classes/{id}/duplicate": {"post":{"summary":"Class Duplicate","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/site-settings": {"get":{"summary":"Site Settings","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}},"put":{"summary":"Save Site Settings","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"siteTitle":{"type":"string"}}},"example":{"siteTitle":"AkashPortfolio"}}}}}},
+    "/api/files-api": {"get":{"summary":"File List","tags":["Files"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"type":"object"}}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"pageNumber","in":"query","schema":{"type":"integer"}},{"name":"pageSize","in":"query","schema":{"type":"integer"}},{"name":"search","in":"query","schema":{"type":"string"}},{"name":"module","in":"query","schema":{"type":"string"}},{"name":"fileType","in":"query","schema":{"type":"string"}},{"name":"dateFrom","in":"query","schema":{"type":"string"}},{"name":"dateTo","in":"query","schema":{"type":"string"}}]}},
+    "/api/files-api/{id}": {"get":{"summary":"File Detail","tags":["Files"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]},"delete":{"summary":"File Delete","tags":["Files"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/files-api/module/{module}": {"get":{"summary":"File Module","tags":["Files"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"type":"object"}}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"module","in":"path","required":true,"schema":{"type":"string"}}]}},
+    "/api/files-api/download/{id}": {"get":{"summary":"File Download","tags":["Files"],"responses":{"200":{"description":"File bytes","content":{"application/octet-stream":{"schema":{"type":"string","format":"binary"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/files-api/upload": {"post":{"summary":"File Upload","tags":["Files"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"file":{"type":"string","format":"binary"},"module":{"type":"string"}},"required":["file","module"]}}}}}},
+    "/api/files-api/multiple-upload": {"post":{"summary":"File Multiple Upload","tags":["Files"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"type":"object"}}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"files[]":{"type":"array","items":{"type":"string","format":"binary"}},"module":{"type":"string"}},"required":["files[]","module"]}}}}}},
+    "/api/files-api/permanent/{id}": {"delete":{"summary":"File Permanent Delete","tags":["Files"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/resume": {"get":{"summary":"File Resume","tags":["Files"],"responses":{"200":{"description":"File bytes","content":{"application/octet-stream":{"schema":{"type":"string","format":"binary"}}}},"302":{"description":"Redirect to configured resume URL"},"400":{"$ref":"#/components/responses/BadRequest"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}}}},
+    "/api/resume/info": {"get":{"summary":"File Resume Info","tags":["Files"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}}},
+"/api/resume/upload": {"post":{"summary":"File Resume Upload","tags":["Files"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"file":{"type":"string","format":"binary"}},"required":["file"]}}}}}},
+    "/uploads/{module}/{year}/{month}/{name}": {"get":{"summary":"File Public","tags":["Portfolio"],"responses":{"200":{"description":"File bytes","content":{"application/octet-stream":{"schema":{"type":"string","format":"binary"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"module","in":"path","required":true,"schema":{"type":"string"}},{"name":"year","in":"path","required":true,"schema":{"type":"string"}},{"name":"month","in":"path","required":true,"schema":{"type":"string"}},{"name":"name","in":"path","required":true,"schema":{"type":"string"}}]}},
+    "/api/projects/{id}": {"get":{"summary":"Content Detail","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]},"put":{"summary":"Content Update","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectsInput"}}}}},"delete":{"summary":"Content Delete","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/skills": {"get":{"summary":"Content List","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"category","in":"query","schema":{"type":"string"}}]},"post":{"summary":"Content Create","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SkillsInput"}}}}}},
+    "/api/skills/{id}": {"put":{"summary":"Content Update","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SkillsInput"}}}}},"delete":{"summary":"Content Delete","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/education": {"get":{"summary":"Content List","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}},"post":{"summary":"Content Create","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EducationsInput"}}}}}},
+    "/api/education/{id}": {"put":{"summary":"Content Update","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/EducationsInput"}}}}},"delete":{"summary":"Content Delete","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/experience": {"get":{"summary":"Content List","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}},"post":{"summary":"Content Create","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ExperiencesInput"}}}}}},
+    "/api/experience/{id}": {"put":{"summary":"Content Update","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ExperiencesInput"}}}}},"delete":{"summary":"Content Delete","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/certifications": {"get":{"summary":"Content List","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}},"post":{"summary":"Content Create","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CertificationsInput"}}}}}},
+    "/api/certifications/{id}": {"put":{"summary":"Content Update","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CertificationsInput"}}}}},"delete":{"summary":"Content Delete","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/services": {"get":{"summary":"Content List","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}},"post":{"summary":"Content Create","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ServiceOfferingsInput"}}}}}},
+    "/api/services/{id}": {"put":{"summary":"Content Update","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ServiceOfferingsInput"}}}}},"delete":{"summary":"Content Delete","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/testimonials": {"get":{"summary":"Content List","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}},"post":{"summary":"Content Create","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TestimonialsInput"}}}}}},
+    "/api/testimonials/{id}": {"put":{"summary":"Content Update","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/TestimonialsInput"}}}}},"delete":{"summary":"Content Delete","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/blog": {"get":{"summary":"Content List","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}},"post":{"summary":"Content Create","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/BlogPostsInput"}}}}}},
+    "/api/blog/{id}": {"put":{"summary":"Content Update","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/BlogPostsInput"}}}}},"delete":{"summary":"Content Delete","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+"/api/projects": {"get":{"summary":"Content List","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"technology","in":"query","schema":{"type":"string"}},{"name":"status","in":"query","schema":{"type":"string"}}]},"post":{"summary":"Content Create","tags":["Portfolio"],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProjectsInput"}}}}}},
+    "/api/chatbot/chat": {"post":{"tags":["Chatbot"],"summary":"Chatbot Ask","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"query":{"type":"string"}}},"example":{"query":"What projects are available?"}}}}}},
+    "/api/chatbot/ask": {"post":{"tags":["Chatbot"],"summary":"Chatbot Ask","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"query":{"type":"string"}}},"example":{"query":"What projects are available?"}}}}}},
+    "/api/chatbot/questions": {"get":{"tags":["Chatbot"],"summary":"Chatbot Questions","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"category","in":"query","schema":{"type":"string"}},{"name":"q","in":"query","schema":{"type":"string"}},{"name":"page","in":"query","schema":{"type":"integer"}},{"name":"pageSize","in":"query","schema":{"type":"integer"}}]}},
+    "/api/chatbot/search": {"get":{"tags":["Chatbot"],"summary":"Chatbot Questions","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"category","in":"query","schema":{"type":"string"}},{"name":"q","in":"query","schema":{"type":"string"}},{"name":"page","in":"query","schema":{"type":"integer"}},{"name":"pageSize","in":"query","schema":{"type":"integer"}}]}},
+    "/api/chatbot/categories": {"get":{"tags":["Chatbot"],"summary":"Chatbot Categories","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}}},
+    "/api/chatbot/suggested-questions": {"get":{"tags":["Chatbot"],"summary":"Chatbot Suggest","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"intent","in":"query","schema":{"type":"string"}},{"name":"sessionId","in":"query","schema":{"type":"string"}}]}},
+    "/api/chatbot/intents": {"get":{"tags":["Chatbot"],"summary":"Chatbot Intents","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}}},
+    "/api/chatbot/conversations/{sessionId}": {"get":{"tags":["Chatbot"],"summary":"Chatbot Conversation","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"404":{"$ref":"#/components/responses/NotFound"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"sessionId","in":"path","required":true,"schema":{"type":"string"}}]}},
+    "/api/chatbot/feedback": {"post":{"tags":["Chatbot"],"summary":"Chatbot Feedback","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"queryId":{"type":"integer"},"isPositive":{"type":"boolean"}}},"example":{"queryId":1,"isPositive":true}}}}}},
+    "/api/chatbot/leads": {"post":{"tags":["Chatbot"],"summary":"Chatbot Lead","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"email":{"type":"string"},"projectDescription":{"type":"string"},"preferredContactMethod":{"type":"string"}}},"example":{"name":"Example Lead","email":"lead@example.test","projectDescription":"A portfolio project","preferredContactMethod":"email"}}}}}},
+    "/api/chatbot/admin/knowledge": {"get":{"tags":["Chatbot"],"summary":"Chatbot Knowledge","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"search","in":"query","schema":{"type":"string"}},{"name":"category","in":"query","schema":{"type":"string"}},{"name":"isActive","in":"query","schema":{"type":"boolean"}},{"name":"page","in":"query","schema":{"type":"integer"}},{"name":"pageSize","in":"query","schema":{"type":"integer"}}]},"post":{"tags":["Chatbot"],"summary":"Chatbot Knowledge Create","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"question":{"type":"string"},"answer":{"type":"string"},"category":{"type":"string"},"isActive":{"type":"boolean"},"priority":{"type":"integer"}}},"example":{"question":"What projects are available?","answer":"See the portfolio projects page.","category":"Projects","isActive":true,"priority":10}}}}}},
+    "/api/chatbot/admin/knowledge/{id}": {"put":{"tags":["Chatbot"],"summary":"Chatbot Knowledge Update","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"question":{"type":"string"},"answer":{"type":"string"},"category":{"type":"string"},"isActive":{"type":"boolean"},"priority":{"type":"integer"}}},"example":{"question":"What projects are available?","answer":"See the portfolio projects page.","category":"Projects","isActive":true,"priority":10}}}}},"delete":{"tags":["Chatbot"],"summary":"Chatbot Knowledge Delete","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/chatbot/admin/knowledge/auto-train": {"post":{"tags":["Chatbot"],"summary":"Chatbot Auto Train","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role."}},
+    "/api/chatbot/admin/knowledge/bulk-import": {"post":{"tags":["Chatbot"],"summary":"Chatbot Bulk","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"question":{"type":"string"},"answer":{"type":"string"},"category":{"type":"string"},"isActive":{"type":"boolean"},"priority":{"type":"integer"}}}}}},"example":{"items":[{"question":"What projects are available?","answer":"See the portfolio projects page.","category":"Projects","isActive":true,"priority":10}]}}}}}},
+    "/api/chatbot/admin/queries": {"get":{"tags":["Chatbot"],"summary":"Chatbot Queries","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"wasAnswered","in":"query","schema":{"type":"boolean"}},{"name":"isReviewed","in":"query","schema":{"type":"boolean"}},{"name":"page","in":"query","schema":{"type":"integer"}},{"name":"pageSize","in":"query","schema":{"type":"integer"}}]}},
+    "/api/chatbot/admin/queries/{id}/review": {"post":{"tags":["Chatbot"],"summary":"Chatbot Review","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/chatbot/admin/intents": {"post":{"tags":["Chatbot"],"summary":"Chatbot Intent Create","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"keywords":{"type":"string"},"fallbackResponse":{"type":"string"}}},"example":{"name":"projects","keywords":"project,portfolio","fallbackResponse":"See the projects page."}}}}}},
+    "/api/chatbot/admin/intents/{id}": {"put":{"tags":["Chatbot"],"summary":"Chatbot Intent Update","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"keywords":{"type":"string"},"fallbackResponse":{"type":"string"}}},"example":{"name":"projects","keywords":"project,portfolio","fallbackResponse":"See the projects page."}}}}},"delete":{"tags":["Chatbot"],"summary":"Chatbot Intent Delete","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/chatbot/admin/conversations": {"get":{"tags":["Chatbot"],"summary":"Chatbot Conversations","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"page","in":"query","schema":{"type":"integer"}},{"name":"pageSize","in":"query","schema":{"type":"integer"}}]}},
+    "/api/hr-outreach/send": {"post":{"tags":["HR Outreach"],"summary":"Outreach Send","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"companyName":{"type":"string"},"hrEmail":{"type":"string"},"jobTitle":{"type":"string"},"subject":{"type":"string"},"coverLetter":{"type":"string"},"sendEmail":{"type":"boolean"}}},"example":{"companyName":"Example Company","hrEmail":"hr@example.test","jobTitle":"Developer","subject":"Developer role","coverLetter":"Example cover letter","sendEmail":false}}}}}},
+"/api/hr-outreach/logs": {"get":{"tags":["HR Outreach"],"summary":"Outreach List","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"status","in":"query","schema":{"type":"string"}},{"name":"search","in":"query","schema":{"type":"string"}}]}},
+    "/api/hr-outreach/logs/{id}": {"get":{"tags":["HR Outreach"],"summary":"Outreach Detail","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]},"delete":{"tags":["HR Outreach"],"summary":"Outreach Delete","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/hr-outreach/stats": {"get":{"tags":["HR Outreach"],"summary":"Outreach Stats","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role."}},
+    "/api/hr-outreach/templates": {"get":{"tags":["HR Outreach"],"summary":"Outreach Templates","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role."}},
+    "/api/children": {"get":{"tags":["Family"],"summary":"Family Children","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}]}},
+    "/api/children/{id}": {"get":{"tags":["Family"],"summary":"Family Child","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]},"delete":{"tags":["Family"],"summary":"Family Child Delete","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/children/pair-code": {"post":{"tags":["Family"],"summary":"Family Pair Code","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"expiresInSeconds":{"type":"integer"}}},"example":{"expiresInSeconds":300}}}}}},
+    "/api/children/pair": {"post":{"tags":["Family"],"summary":"Family Pair","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"code":{"type":"string"},"name":{"type":"string"}}},"example":{"code":"EXAMPL","name":"Child"}}}}}},
+    "/api/children/{id}/name": {"put":{"tags":["Family"],"summary":"Family Child Name","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"}}},"example":{"name":"Child"}}}}}},
+    "/api/children/{id}/tracking": {"patch":{"tags":["Family"],"summary":"Family Child Toggle","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}}},"example":{"enabled":false}}}}}},
+    "/api/children/{id}/location": {"get":{"tags":["Family"],"summary":"Family Child Location","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/children/{id}/location/history": {"get":{"tags":["Family"],"summary":"Family Child History","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}},{"name":"from","in":"query","schema":{"type":"string"}},{"name":"to","in":"query","schema":{"type":"string"}},{"name":"limit","in":"query","schema":{"type":"integer"}}]}},
+    "/api/geofences": {"get":{"tags":["Family"],"summary":"Family Geofences","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}]},"post":{"tags":["Family"],"summary":"Family Geofence Create","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"center":{"type":"object","properties":{"lat":{"type":"integer"},"lng":{"type":"integer"}}},"radiusMeters":{"type":"integer"},"childIds":{"type":"array","items":{"type":"integer"}}}},"example":{"name":"Home","center":{"lat":0,"lng":0},"radiusMeters":200,"childIds":[1]}}}}}},
+    "/api/geofences/{id}": {"put":{"tags":["Family"],"summary":"Family Geofence Update","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"center":{"type":"object","properties":{"lat":{"type":"integer"},"lng":{"type":"integer"}}},"radiusMeters":{"type":"integer"},"childIds":{"type":"array","items":{"type":"integer"}}}},"example":{"name":"Home","center":{"lat":0,"lng":0},"radiusMeters":200,"childIds":[1]}}}}},"patch":{"tags":["Family"],"summary":"Family Geofence Toggle","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}}},"example":{"enabled":false}}}}},"delete":{"tags":["Family"],"summary":"Family Geofence Delete","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/emergency-contacts": {"get":{"tags":["Family"],"summary":"Family Emergency Contacts","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}]},"post":{"tags":["Family"],"summary":"Family Contact Create","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"phone":{"type":"string"},"relationship":{"type":"string"},"priority":{"type":"integer"}}},"example":{"name":"Emergency Contact","phone":"5555555555","relationship":"Family","priority":1}}}}}},
+    "/api/emergency-contacts/{id}": {"put":{"tags":["Family"],"summary":"Family Contact Update","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"enabled":{"type":"boolean"}}},"example":{"name":"Emergency Contact","enabled":true}}}}},"delete":{"tags":["Family"],"summary":"Family Contact Delete","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/guardians": {"get":{"tags":["Family"],"summary":"Family Guardians","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}]},"post":{"tags":["Family"],"summary":"Family Guardian Create","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"email":{"type":"string"},"permissions":{"type":"array","items":{"type":"string"}}}},"example":{"email":"guardian@example.test","permissions":["view_location"]}}}}}},
+    "/api/guardians/{id}/permissions": {"put":{"tags":["Family"],"summary":"Family Guardian Update","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"permissions":{"type":"array","items":{"type":"string"}}}},"example":{"permissions":["view_location"]}}}}}},
+    "/api/guardians/{id}": {"delete":{"tags":["Family"],"summary":"Family Guardian Delete","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+"/api/sos": {"get":{"tags":["Family"],"summary":"Family Sos Events","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"status","in":"query","schema":{"type":"string"}},{"name":"limit","in":"query","schema":{"type":"integer"}}]}},
+    "/api/sos/{childId}/trigger": {"post":{"tags":["Family"],"summary":"Family Sos Trigger","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"childId","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"location":{"type":"object","properties":{"lat":{"type":"integer"},"lng":{"type":"integer"}}},"battery":{"type":"integer"}}},"example":{"location":{"lat":0,"lng":0},"battery":80}}}}}},
+    "/api/sos/{sosId}/status": {"patch":{"tags":["Family"],"summary":"Family Sos Status","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"sosId","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"status":{"type":"string"}}},"example":{"status":"acknowledged"}}}}}},
+    "/api/notifications": {"get":{"tags":["Family"],"summary":"Family Notifications","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"page","in":"query","schema":{"type":"integer"}},{"name":"limit","in":"query","schema":{"type":"integer"}}]}},
+    "/api/notifications/{id}/read": {"post":{"tags":["Family"],"summary":"Family Notification Read","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/notifications/read-all": {"post":{"tags":["Family"],"summary":"Family Notification All","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}]}},
+    "/api/vocabulary": {"get":{"tags":["Vocabulary"],"summary":"Vocabulary List","responses":{"200":{"description":"Paged vocabulary","content":{"application/json":{"schema":{"type":"object","properties":{"success":{"type":"boolean"},"data":{"type":"array","items":{"type":"object","properties":{"englishWord":{"type":"string"},"hindiWord":{"type":"string"},"category":{"type":"string"},"difficultyLevel":{"type":"integer"}}}},"total":{"type":"integer"},"page":{"type":"integer"},"pageSize":{"type":"integer"},"totalPages":{"type":"integer"}}}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"search","in":"query","schema":{"type":"string"}},{"name":"category","in":"query","schema":{"type":"string"}},{"name":"difficulty","in":"query","schema":{"type":"integer"}},{"name":"page","in":"query","schema":{"type":"integer"}},{"name":"pageSize","in":"query","schema":{"type":"integer"}}]},"post":{"tags":["Vocabulary"],"summary":"Vocabulary Create","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"englishWord":{"type":"string"},"hindiWord":{"type":"string"},"category":{"type":"string"},"difficultyLevel":{"type":"integer"}}},"example":{"englishWord":"Example","hindiWord":"उदाहरण","category":"General","difficultyLevel":1}}}}}},
+    "/api/vocabulary/suggest": {"get":{"tags":["Vocabulary"],"summary":"Vocabulary Suggest","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"q","in":"query","schema":{"type":"string"}}]}},
+    "/api/vocabulary/categories": {"get":{"tags":["Vocabulary"],"summary":"Vocabulary Categories","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}}},
+    "/api/vocabulary/lookup/{word}": {"get":{"tags":["Vocabulary"],"summary":"Vocabulary Lookup","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"word","in":"path","required":true,"schema":{"type":"string"}}]}},
+    "/api/vocabulary/{id}": {"get":{"tags":["Vocabulary"],"summary":"Vocabulary Detail","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]},"put":{"tags":["Vocabulary"],"summary":"Vocabulary Update","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"englishWord":{"type":"string"},"hindiWord":{"type":"string"},"category":{"type":"string"},"difficultyLevel":{"type":"integer"}}},"example":{"englishWord":"Example","hindiWord":"उदाहरण","category":"General","difficultyLevel":1}}}}},"delete":{"tags":["Vocabulary"],"summary":"Vocabulary Delete","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/vocabulary/bulk": {"post":{"tags":["Vocabulary"],"summary":"Vocabulary Bulk","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"words":{"type":"array","items":{"type":"object","properties":{"englishWord":{"type":"string"},"hindiWord":{"type":"string"},"category":{"type":"string"},"difficultyLevel":{"type":"integer"}}}},"skipExisting":{"type":"boolean"}}},"example":{"words":[{"englishWord":"Example","hindiWord":"उदाहरण","category":"General","difficultyLevel":1}],"skipExisting":true}}}}}},
+    "/api/vocabulary/seed": {"post":{"tags":["Vocabulary"],"summary":"Vocabulary Seed","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role."}},
+    "/api/create-order": {"post":{"tags":["Payments"],"summary":"Payment Create","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"type":"integer"},"currency":{"type":"string"},"receipt":{"type":"string"}}},"example":{"amount":99900,"currency":"INR","receipt":"masterclass-example"}}}}}},
+    "/api/verify-payment": {"post":{"tags":["Payments"],"summary":"Payment Verify","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"razorpayOrderId":{"type":"string"},"razorpayPaymentId":{"type":"string"},"razorpaySignature":{"type":"string"}}},"example":{"razorpayOrderId":"order_example","razorpayPaymentId":"pay_example","razorpaySignature":"hexadecimal-signature"}}}}}},
+    "/api/registration": {"post":{"tags":["Registration"],"summary":"Registration Submit","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"},"502":{"$ref":"#/components/responses/UpstreamVerificationError"}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"razorpayOrderId":{"type":"string"},"razorpaySignature":{"type":"string"},"transactionId":{"type":"string"},"fullName":{"type":"string"},"email":{"type":"string"},"mobile":{"type":"string"},"gender":{"type":"string"},"address":{"type":"string"}}},"example":{"razorpayOrderId":"order_example","razorpaySignature":"hexadecimal-signature","transactionId":"pay_example","fullName":"Example Name","email":"name@example.test","mobile":"5555555555","gender":"Other","address":"Example address"}}}}},"get":{"tags":["Registration"],"summary":"Registration List","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"status","in":"query","schema":{"type":"string"}}]}},
+    "/api/registration/stats": {"get":{"tags":["Registration"],"summary":"Registration Stats","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role."}},
+    "/api/registration/{id}": {"get":{"tags":["Registration"],"summary":"Registration Detail","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]},"delete":{"tags":["Registration"],"summary":"Registration Delete","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}]}},
+    "/api/registration/{id}/status": {"put":{"tags":["Registration"],"summary":"Registration Status","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"404":{"$ref":"#/components/responses/NotFound"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"status":{"type":"string"},"adminNotes":{"type":"string"}}},"example":{"status":"approved","adminNotes":"Payment verified"}}}}}},
+    "/api/resume-import/template": {"get":{"tags":["Resume"],"summary":"Resume Import Template","responses":{"200":{"description":"Resume text format guide","content":{"text/plain":{"schema":{"type":"string"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"500":{"$ref":"#/components/responses/ServerError"}}}},
+    "/api/resume-import": {"post":{"tags":["Resume"],"summary":"Resume Import Run","responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiResponse"},"example":{"success":true,"message":"Success","data":null,"errors":[],"statusCode":200,"timestamp":"2026-01-01T00:00:00Z"}}}},"400":{"$ref":"#/components/responses/BadRequest"},"401":{"$ref":"#/components/responses/Unauthorized"},"403":{"$ref":"#/components/responses/Forbidden"},"429":{"$ref":"#/components/responses/TooManyRequests"},"500":{"$ref":"#/components/responses/ServerError"}},"security":[{"portfolioBearer":[]}],"description":"Requires the Admin role.","requestBody":{"required":true,"content":{"multipart/form-data":{"schema":{"type":"object","required":["file"],"properties":{"file":{"type":"string","format":"binary"},"replaceExisting":{"type":"boolean","default":false}}}}}}}}
+  },
+  "components": {
+    "securitySchemes": {
+      "portfolioBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "nullable": true
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "statusCode": {
+            "type": "integer"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SkillsInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "proficiencyLevel": {
+            "type": "integer"
+          },
+          "sortOrder": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "category"
+        ]
+      },
+      "EducationsInput": {
+        "type": "object",
+        "properties": {
+          "institution": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "degree": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "fieldOfStudy": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "grade": {
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          }
+        },
+        "required": [
+          "institution",
+          "degree",
+          "startDate"
+        ]
+      },
+      "ExperiencesInput": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "position": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 200,
+            "nullable": true
+          },
+          "isCurrent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "company",
+          "position",
+          "description",
+          "startDate"
+        ]
+      },
+      "CertificationsInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "issueDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "credentialUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          }
+        },
+        "required": [
+          "title",
+          "issuer",
+          "issueDate"
+        ]
+      },
+      "ServiceOfferingsInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "icon": {
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "description"
+        ]
+      },
+      "TestimonialsInput": {
+        "type": "object",
+        "properties": {
+          "authorName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "authorRole": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "avatarUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "authorName",
+          "authorRole",
+          "text"
+        ]
+      },
+      "BlogPostsInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "imageUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "videoId": {
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "publishedDate": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "title",
+          "content",
+          "publishedDate"
+        ]
+      },
+      "ProjectsInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "imageUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "gitHubUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "liveDemoUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "isFeatured": {
+            "type": "boolean"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "startDate"
+        ]
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Validation failed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Validation failed",
+              "data": null,
+              "errors": [],
+              "statusCode": 400,
+              "timestamp": "2026-01-01T00:00:00Z"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Unexpected server error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Unexpected server error",
+              "data": null,
+              "errors": [],
+              "statusCode": 500,
+              "timestamp": "2026-01-01T00:00:00Z"
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Too many requests",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Too many requests",
+              "data": null,
+              "errors": [],
+              "statusCode": 429,
+              "timestamp": "2026-01-01T00:00:00Z"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Authentication required",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Authentication required",
+              "data": null,
+              "errors": [],
+              "statusCode": 401,
+              "timestamp": "2026-01-01T00:00:00Z"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Admin role required",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Admin role required",
+              "data": null,
+              "errors": [],
+              "statusCode": 403,
+              "timestamp": "2026-01-01T00:00:00Z"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Resource not found",
+              "data": null,
+              "errors": [],
+              "statusCode": 404,
+              "timestamp": "2026-01-01T00:00:00Z"
+            }
+          }
+        }
+      },
+      "UpstreamVerificationError": {
+        "description": "Unable to verify payment",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Unable to verify payment",
+              "data": null,
+              "errors": [],
+              "statusCode": 502,
+              "timestamp": "2026-01-01T00:00:00Z"
+            }
+          }
+        }
+      }
+    }
+  }
 }
